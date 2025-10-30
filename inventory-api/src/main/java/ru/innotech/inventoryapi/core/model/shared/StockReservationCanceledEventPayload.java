@@ -1,4 +1,4 @@
-package ru.innotech.orderorchestrator.core.model.shared;
+package ru.innotech.inventoryapi.core.model.shared;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,6 +7,6 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class PaymentCancelCommandPayload {
+public class StockReservationCanceledEventPayload {
     private String orderId;
 }
