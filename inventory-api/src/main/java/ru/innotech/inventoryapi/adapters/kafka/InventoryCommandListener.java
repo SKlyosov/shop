@@ -3,8 +3,6 @@ package ru.innotech.inventoryapi.adapters.kafka;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.Instant;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,8 +12,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import ru.innotech.inventoryapi.adapters.repository.ReservationRepository;
 import ru.innotech.inventoryapi.core.model.Reservation;
+import ru.innotech.inventoryapi.core.model.ReservationStatus;
 import ru.innotech.inventoryapi.core.model.shared.MessageEnvelope;
+import ru.innotech.inventoryapi.core.model.shared.StockReservationCanceledEventPayload;
 import ru.innotech.inventoryapi.core.model.shared.StockReservedEventPayload;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import static ru.innotech.inventoryapi.core.model.ReservationStatus.CANCELED;
+import static ru.innotech.inventoryapi.core.model.ReservationStatus.RESERVED;
 
 @Slf4j
 @Component
@@ -34,24 +40,48 @@ public class InventoryCommandListener {
     public void onCommands(String raw) throws JsonProcessingException {
         JsonNode node = mapper.readTree(raw);
         String type = node.get("type").asText();
-        if (!"ReserveStockCommand".equals(type)) return;
-
         String orderId = node.get("payload").get("orderId").asText();
 
-        Reservation r = reservationRepository.findByOrderId(orderId).orElseGet(Reservation::new);
-        r.setOrderId(orderId);
-        r.setStatus("RESERVED");
-        reservationRepository.save(r);
+        switch (type) {
+            case "ReserveStockCommand" -> reserveStock(orderId);
+            case "CancelReserveCommand" -> cancelReservation(orderId);
+        }
+    }
 
-        MessageEnvelope<StockReservedEventPayload> evt = MessageEnvelope.<StockReservedEventPayload>builder()
+    private void cancelReservation(String orderId) throws JsonProcessingException {
+        updateReservation(orderId, RESERVED);
+        sendResponse(orderId,  "StockReservedEvent", new StockReservedEventPayload(orderId));
+    }
+
+    private void reserveStock(String orderId) throws JsonProcessingException {
+        updateReservation(orderId, CANCELED);
+        sendResponse(orderId,  "StockReservationCanceledEvent",
+                new StockReservationCanceledEventPayload(orderId));
+    }
+
+    private void updateReservation(String orderId, ReservationStatus reservationStatus) {
+        Reservation r = reservationRepository.findByOrderId(orderId).orElseGet( () ->
+                Reservation.builder()
+                        .orderId(orderId)
+                        .build()
+        );
+        r.setStatus(RESERVED);
+        reservationRepository.save(r);
+    }
+
+    private <T> void sendResponse(String orderId, String type, T payload) throws JsonProcessingException {
+        MessageEnvelope<T> evt = MessageEnvelope.<T>builder()
                 .messageId(UUID.randomUUID().toString())
-                .sagaId(node.get("sagaId").asText(null))
                 .orderId(orderId)
-                .type("StockReservedEvent")
+                .type(type)
                 .timestamp(Instant.now())
-                .payload(new StockReservedEventPayload(orderId))
+                .payload(payload)
                 .build();
 
-        kafkaTemplate.send(inventoryReplies, orderId, mapper.writeValueAsString(evt));
+        var data = mapper.writeValueAsString(evt);
+        kafkaTemplate.send(inventoryReplies, orderId, data);
+        log.info("Message {} was sent", data);
+
     }
+
 }

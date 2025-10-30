@@ -15,7 +15,7 @@ public class EventProducer {
     private final ObjectMapper objectMapper;
     private final KafkaTemplate<String, String> kafkaTemplate;
 
-    @Value("${topics.orders.input}")
+    @Value("${topics.orders.events}")
     String topic;
 
     @SneakyThrows
