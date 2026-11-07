@@ -1,8 +1,10 @@
 package ru.innotech.orderapi.core.model;
 
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.math.BigDecimal;
+
 import lombok.Getter;
 
 @Getter
@@ -19,5 +21,4 @@ public class OrderStatusChangedEvent extends Event {
         this.status = status;
         this.amount = amount;
     }
-
 }

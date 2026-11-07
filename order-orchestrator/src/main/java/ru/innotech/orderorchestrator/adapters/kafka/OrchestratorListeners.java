@@ -1,21 +1,22 @@
 package ru.innotech.orderorchestrator.adapters.kafka;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import ru.innotech.orderorchestrator.adapters.repository.OrderSagaRepository;
 import ru.innotech.orderorchestrator.core.model.OrderSaga;
 import ru.innotech.orderorchestrator.core.model.SagaState;
@@ -23,6 +24,9 @@ import ru.innotech.orderorchestrator.core.model.shared.MessageEnvelope;
 import ru.innotech.orderorchestrator.core.model.shared.PaymentAuthorizeCommandPayload;
 import ru.innotech.orderorchestrator.core.model.shared.PaymentCancelCommandPayload;
 import ru.innotech.orderorchestrator.core.model.shared.ReserveStockCommandPayload;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Component
@@ -35,8 +39,10 @@ public class OrchestratorListeners {
 
     @Value("${topics.payment.commands}")
     private String paymentCommandsTopic;
+
     @Value("${topics.inventory.commands}")
     private String inventoryCommandsTopic;
+
     @Value("${topics.orders.output}")
     private String ordersOutputTopic;
 
@@ -116,16 +122,19 @@ public class OrchestratorListeners {
             saga.setState(SagaState.COMPLETED);
             sagaRepository.save(saga);
 
-            kafkaTemplate.send(ordersOutputTopic, orderId, mapper.writeValueAsString(Map.of(
-                    "eventType", "OrderStatusChanged",
-                    "orderId", orderId,
-                    "status", "CONFIRMED"
-            )));
-            log.info("Message {} was sent", mapper.writeValueAsString(Map.of(
-                    "eventType", "OrderStatusChanged",
-                    "orderId", orderId,
-                    "status", "CONFIRMED"
-            )));
+            kafkaTemplate.send(
+                    ordersOutputTopic,
+                    orderId,
+                    mapper.writeValueAsString(Map.of(
+                            "eventType", "OrderStatusChanged",
+                            "orderId", orderId,
+                            "status", "CONFIRMED")));
+            log.info(
+                    "Message {} was sent",
+                    mapper.writeValueAsString(Map.of(
+                            "eventType", "OrderStatusChanged",
+                            "orderId", orderId,
+                            "status", "CONFIRMED")));
         }
         if ("StockReservationFailedEvent".equals(type)) {
             saga.setState(SagaState.ROLLBACKING);
@@ -149,15 +158,18 @@ public class OrchestratorListeners {
         saga.setLastError(reason);
         sagaRepository.save(saga);
 
-        kafkaTemplate.send(ordersOutputTopic, orderId, mapper.writeValueAsString(Map.of(
-                "eventType", "OrderStatusChanged",
-                "orderId", orderId,
-                "status", "CANCELLED"
-        )));
-        log.info("Message {} was sent", mapper.writeValueAsString(Map.of(
-                "eventType", "OrderStatusChanged",
-                "orderId", orderId,
-                "status", "CANCELLED"
-        )));
+        kafkaTemplate.send(
+                ordersOutputTopic,
+                orderId,
+                mapper.writeValueAsString(Map.of(
+                        "eventType", "OrderStatusChanged",
+                        "orderId", orderId,
+                        "status", "CANCELLED")));
+        log.info(
+                "Message {} was sent",
+                mapper.writeValueAsString(Map.of(
+                        "eventType", "OrderStatusChanged",
+                        "orderId", orderId,
+                        "status", "CANCELLED")));
     }
 }

@@ -1,16 +1,14 @@
 package ru.innotech.productapi.core.service;
 
-import io.github.resilience4j.ratelimiter.RequestNotPermitted;
-import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import ru.innotech.productapi.adapters.controller.dto.request.ProductRequest;
 import ru.innotech.productapi.adapters.controller.dto.response.ProductResponse;
 import ru.innotech.productapi.adapters.discount.DiscountApi;
@@ -20,6 +18,11 @@ import ru.innotech.productapi.core.exception.NotFoundException;
 import ru.innotech.productapi.core.exception.TooManyRequestsException;
 import ru.innotech.productapi.core.mapper.ProductMapper;
 import ru.innotech.productapi.core.model.Product;
+
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -58,11 +61,10 @@ public class ProductService {
             MDC.put("productId", String.valueOf(id));
 
             log.debug("Get product: fetching by id");
-            Product product = productRepository.findById(id)
-                    .orElseThrow(() -> {
-                        log.warn("Get product: product not found");
-                        return new NotFoundException("Product with id %s is not found".formatted(id));
-                    });
+            Product product = productRepository.findById(id).orElseThrow(() -> {
+                log.warn("Get product: product not found");
+                return new NotFoundException("Product with id %s is not found".formatted(id));
+            });
             log.info("Get product: found");
             return productMapper.toDto(product);
         } catch (Exception e) {
@@ -101,7 +103,7 @@ public class ProductService {
     @Transactional
     public void deleteProduct(Long id) {
         try (var op = MDC.putCloseable("op", "deleteProduct");
-             var idc = MDC.putCloseable("productId", String.valueOf(id))) {
+                var idc = MDC.putCloseable("productId", String.valueOf(id))) {
 
             log.info("Delete product: start");
             productRepository.deleteById(id);
@@ -119,11 +121,10 @@ public class ProductService {
             MDC.put("productId", String.valueOf(id));
 
             log.info("Update product: start");
-            Product product = productRepository.findById(id)
-                    .orElseThrow(() -> {
-                        log.warn("Update product: product not found");
-                        return new NotFoundException("Product with id %s is not found".formatted(id));
-                    });
+            Product product = productRepository.findById(id).orElseThrow(() -> {
+                log.warn("Update product: product not found");
+                return new NotFoundException("Product with id %s is not found".formatted(id));
+            });
 
             product.setName(productRequest.name());
             product.setDescription(productRequest.description());
@@ -152,7 +153,8 @@ public class ProductService {
                 log.info("Update discounts: received {} discount items", discounts.size());
             }
 
-            List<Product> products = productRepository.findAllByIdIn(discounts.keySet().stream().toList());
+            List<Product> products =
+                    productRepository.findAllByIdIn(discounts.keySet().stream().toList());
             products.forEach(p -> p.setDiscount(discounts.get(p.getId())));
 
             productRepository.saveAll(products);

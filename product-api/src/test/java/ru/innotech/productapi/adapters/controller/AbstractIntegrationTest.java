@@ -1,6 +1,5 @@
 package ru.innotech.productapi.adapters.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,20 +13,23 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import ru.innotech.productapi.ProductApiApplication;
 import ru.innotech.productapi.adapters.repository.ProductRepository;
 
 @Testcontainers
 @AutoConfigureMockMvc
-@AutoConfigureWireMock(
-        port = 0
-)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+@AutoConfigureWireMock(port = 0)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"spring.cloud.openfeign.client.config.discout-api.url=http://localhost:${wiremock.server.port}"})
 @ActiveProfiles("test")
 @ContextConfiguration(classes = {ProductApiApplication.class})
 public abstract class AbstractIntegrationTest {
     private static final String DATABASE_NAME = "product";
+
     @Autowired
     protected MockMvc mockMvc;
 

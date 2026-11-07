@@ -1,18 +1,21 @@
 package ru.innotech.orderapi.adapters.kafka;
 
 import java.util.List;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
 import ru.innotech.orderapi.adapters.repository.EventStoreRepository;
 import ru.innotech.orderapi.adapters.repository.OrderRepository;
 import ru.innotech.orderapi.core.model.Event;
 import ru.innotech.orderapi.core.model.Order;
 import ru.innotech.orderapi.core.model.OrderStatusChangedEvent;
 import ru.innotech.orderapi.core.service.OutboxService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Component

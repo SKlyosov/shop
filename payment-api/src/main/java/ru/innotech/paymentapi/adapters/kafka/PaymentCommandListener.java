@@ -1,23 +1,27 @@
 package ru.innotech.paymentapi.adapters.kafka;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import ru.innotech.paymentapi.adapters.repository.PaymentRepository;
 import ru.innotech.paymentapi.core.model.Payment;
 import ru.innotech.paymentapi.core.model.shared.MessageEnvelope;
 import ru.innotech.paymentapi.core.model.shared.PaymentAuthorizedEventPayload;
 import ru.innotech.paymentapi.core.model.shared.PaymentCancelledEventPayload;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Component
@@ -50,14 +54,15 @@ public class PaymentCommandListener {
             p.setStatus("AUTHORIZED");
             paymentRepository.save(p);
 
-            MessageEnvelope<PaymentAuthorizedEventPayload> evt = MessageEnvelope.<PaymentAuthorizedEventPayload>builder()
-                    .messageId(UUID.randomUUID().toString())
-                    .sagaId(node.get("sagaId").asText(null))
-                    .orderId(orderId)
-                    .type("PaymentAuthorizedEvent")
-                    .timestamp(Instant.now())
-                    .payload(new PaymentAuthorizedEventPayload(orderId))
-                    .build();
+            MessageEnvelope<PaymentAuthorizedEventPayload> evt =
+                    MessageEnvelope.<PaymentAuthorizedEventPayload>builder()
+                            .messageId(UUID.randomUUID().toString())
+                            .sagaId(node.get("sagaId").asText(null))
+                            .orderId(orderId)
+                            .type("PaymentAuthorizedEvent")
+                            .timestamp(Instant.now())
+                            .payload(new PaymentAuthorizedEventPayload(orderId))
+                            .build();
 
             kafkaTemplate.send(paymentReplies, orderId, mapper.writeValueAsString(evt));
             log.info("Message {} was sent", mapper.writeValueAsString(evt));

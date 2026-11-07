@@ -1,6 +1,7 @@
 package ru.innotech.orderorchestrator.core.model.shared;
 
 import java.time.Instant;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

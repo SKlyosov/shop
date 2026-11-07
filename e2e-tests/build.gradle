@@ -1,0 +1,30 @@
+// Тестовый модуль end-to-end сценария gateway-api -> product-api.
+// Сервисы запускаются как отдельные процессы из своих bootJar-ов (у каждого свой classpath —
+// смешивать runtime-зависимости шлюза и product-api нельзя: авто-конфигурация gateway
+// активируется в servlet-контексте product-api и рвёт Feign-фабрику).
+// PostgreSQL поднимается в Testcontainers, внешний сервис скидок заглушается WireMock.
+bootJar {
+    enabled = false
+}
+jar {
+    enabled = false
+}
+
+def gatewayBootJar = tasks.getByPath(':gateway-api:bootJar')
+def productBootJar = tasks.getByPath(':product-api:bootJar')
+
+dependencies {
+    // DTO продуктов переиспользуются в сценарии; сами сервисы запускаются отдельными процессами
+    testImplementation project(':product-api')
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-web'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'org.springframework.cloud:spring-cloud-starter-contract-stub-runner'
+}
+
+tasks.named('test', Test) {
+    dependsOn gatewayBootJar, productBootJar
+    systemProperty 'e2e.gateway.jar', gatewayBootJar.archiveFile.get().asFile.absolutePath
+    systemProperty 'e2e.product.jar', productBootJar.archiveFile.get().asFile.absolutePath
+}

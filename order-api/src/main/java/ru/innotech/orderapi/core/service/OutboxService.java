@@ -1,19 +1,23 @@
 package ru.innotech.orderapi.core.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import ru.innotech.orderapi.adapters.repository.OutboxRepository;
 import ru.innotech.orderapi.core.model.Order;
 import ru.innotech.orderapi.core.model.OutboxMessage;
 import ru.innotech.orderapi.core.model.OutboxStatus;
 import ru.innotech.orderapi.core.model.shared.MessageEnvelope;
 import ru.innotech.orderapi.core.model.shared.OrderConfirmRequestedEvent;
+
+import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 
 @Service
 @RequiredArgsConstructor
@@ -28,9 +32,12 @@ public class OutboxService {
     @Transactional
     public void enqueueOrder(Order order) {
         MessageEnvelope<OrderConfirmRequestedEvent> env = new MessageEnvelope<>(
-                UUID.randomUUID().toString(), null, order.getOrderId(), "OrderConfirmRequestedEvent",
-                Instant.now(), new OrderConfirmRequestedEvent(order.getOrderId(), order.getAmount())
-        );
+                UUID.randomUUID().toString(),
+                null,
+                order.getOrderId(),
+                "OrderConfirmRequestedEvent",
+                Instant.now(),
+                new OrderConfirmRequestedEvent(order.getOrderId(), order.getAmount()));
         OutboxMessage msg = new OutboxMessage();
         msg.setTopic(orderTopic);
         msg.setKey(order.getOrderId());
@@ -43,6 +50,4 @@ public class OutboxService {
         msg.setCreatedAt(Instant.now());
         outboxRepository.save(msg);
     }
-
 }
-

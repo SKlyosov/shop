@@ -1,6 +1,7 @@
 package ru.innotech.paymentapi.core.model.shared;
 
 import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

@@ -3,7 +3,7 @@ package ru.innotech.productapi.core.exception;
 import lombok.Getter;
 
 @Getter
-public class CustomException extends RuntimeException{
+public class CustomException extends RuntimeException {
     private final String[] args;
 
     public CustomException(String message, String... args) {
